@@ -1,0 +1,55 @@
+name: Controles de pull request
+
+# Los tres trabajos se marcan como obligatorios en la protección de la rama.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE: origin/${{ github.base_ref }}
+
+jobs:
+  reglas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: node ci/reglas-pr.mjs
+        env:
+          # Se pasa como variable, nunca dentro del comando: el título lo escribe cualquiera
+          TITULO: ${{ github.event.pull_request.title }}
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tests, ArchUnit y cobertura
+        run: mvn -B verify
+      - name: Nomenclatura en los archivos cambiados
+        run: bash ci/checkstyle-cambios.sh
+      - name: Cobertura mínima del código nuevo
+        run: pipx run diff-cover target/site/jacoco/jacoco.xml --compare-branch="$BASE" --src-roots src/main/java --fail-under=80
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      # Fija una versión concreta de la imagen antes de usarlo en la empresa
+      - run: docker run --rm -v "$PWD:/repo" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:latest git /repo --log-opts="$BASE..HEAD" --redact --verbose

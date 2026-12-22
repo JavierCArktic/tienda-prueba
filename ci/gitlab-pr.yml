@@ -1,0 +1,51 @@
+# Inclúyelo desde tu .gitlab-ci.yml:
+#   include:
+#     - local: ci/gitlab-pr.yml
+
+.solo-mr:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"
+    BASE: $CI_MERGE_REQUEST_DIFF_BASE_SHA
+
+reglas:
+  extends: .solo-mr
+  image: node:22
+  script:
+    - TITULO="$CI_MERGE_REQUEST_TITLE" node ci/reglas-pr.mjs
+
+build:
+  extends: .solo-mr
+  image: maven:3-eclipse-temurin-21
+  script:
+    - apt-get update -qq && apt-get install -y -qq git pipx
+    - mvn -B verify
+    - bash ci/checkstyle-cambios.sh
+    - pipx run diff-cover target/site/jacoco/jacoco.xml --compare-branch="$BASE" --src-roots src/main/java --fail-under=80
+
+secretos:
+  extends: .solo-mr
+  image:
+    name: ghcr.io/gitleaks/gitleaks:latest
+    entrypoint: [""]
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - gitleaks git --log-opts="$BASE..HEAD" --redact --verbose
+
+# FASE 2: este trabajo solo aparece si existe la variable ANTHROPIC_API_KEY (contrato de empresa)
+revision-ia:
+  extends: .solo-mr
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $ANTHROPIC_API_KEY
+  image: node:22
+  needs: [build]
+  # La IA orienta, no decide: un fallo aquí no bloquea el merge
+  allow_failure: true
+  script:
+    - npm install -g @anthropic-ai/claude-code
+    - node ci/revision-ia.mjs
+  artifacts:
+    when: always
+    paths: [informe-ia.md]

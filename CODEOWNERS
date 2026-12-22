@@ -1,0 +1,17 @@
+# Cambiar los controles exige la aprobación de quien los mantiene.
+# Sustituye @TU-USUARIO-O-EQUIPO. Solo tiene efecto si la protección de rama
+# exige la revisión de los propietarios del código.
+/.github/                                        @TU-USUARIO-O-EQUIPO
+/.gitlab-ci.yml                                  @TU-USUARIO-O-EQUIPO
+/ci/                                             @TU-USUARIO-O-EQUIPO
+/riesgo-pr/                                      @TU-USUARIO-O-EQUIPO
+/scripts/                                        @TU-USUARIO-O-EQUIPO
+/pom.xml                                         @TU-USUARIO-O-EQUIPO
+/.claude/                                        @TU-USUARIO-O-EQUIPO
+/.mcp.json                                       @TU-USUARIO-O-EQUIPO
+/CLAUDE.md                                       @TU-USUARIO-O-EQUIPO
+/AGENTS.md                                       @TU-USUARIO-O-EQUIPO
+/.devcontainer/                                  @TU-USUARIO-O-EQUIPO
+/workflows-opcionales/                           @TU-USUARIO-O-EQUIPO
+/CODEOWNERS                                      @TU-USUARIO-O-EQUIPO
+/src/test/java/com/ejemplo/tienda/arquitectura/  @TU-USUARIO-O-EQUIPO

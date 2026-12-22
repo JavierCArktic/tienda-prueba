@@ -1,0 +1,12 @@
+target/
+.env
+.env.*
+.mcp.json
+informe-ia.md
+informe-riesgo.md
+__pycache__/
+*.class
+*.onnx
+.venv/
+cp.txt
+.claude/worktrees/

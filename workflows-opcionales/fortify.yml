@@ -1,0 +1,35 @@
+name: Fortify
+
+# Cópialo a .github/workflows/ SOLO cuando el equipo de seguridad te dé acceso y una release de pruebas.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  fortify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: fortify/github-action@v3
+        env:
+          # Opción A: Fortify on Demand (nube)
+          FOD_URL: ${{ vars.FOD_URL }}
+          FOD_CLIENT_ID: ${{ secrets.FOD_CLIENT_ID }}
+          FOD_CLIENT_SECRET: ${{ secrets.FOD_CLIENT_SECRET }}
+          FOD_RELEASE: ${{ vars.FOD_RELEASE }}
+          # Opción B: servidor propio (SSC + ScanCentral SAST). Sustituye las cuatro líneas anteriores por:
+          # SSC_URL: ${{ vars.SSC_URL }}
+          # SSC_TOKEN: ${{ secrets.SSC_TOKEN }}
+          # SC_SAST_TOKEN: ${{ secrets.SC_SAST_TOKEN }}
+          # SSC_APPVERSION: ${{ vars.SSC_APPVERSION }}
+          DO_SETUP: 'false'        # no crear aplicaciones ni releases sin que seguridad lo sepa
+          DO_CHECK_POLICY: 'true'  # falla el trabajo si no se cumple la política

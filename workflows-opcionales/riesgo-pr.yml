@@ -1,0 +1,29 @@
+name: Riesgo de la PR
+
+# Opcional. Cópialo a .github/workflows/ cuando tengas riesgo-pr/modelo.json. Solo informa.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  riesgo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Puntuar el cambio
+        run: python3 riesgo-pr/puntuar.py
+        env:
+          BASE: origin/${{ github.base_ref }}
+          TITULO: ${{ github.event.pull_request.title }}
+      - name: Comentar en la PR
+        if: hashFiles('informe-riesgo.md') != ''
+        run: gh pr comment "$PR" --body-file informe-riesgo.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
